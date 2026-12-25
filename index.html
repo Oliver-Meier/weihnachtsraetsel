@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weihnachtsrätsel Version 2</title>
+<meta name="claude:search" content="Ein weihnachtliches Rätselspiel fürs Handy im Stil eines kleinen Escape-Spiels: vier Stationen mit Lichterketten-Merkspiel, Logikrätsel, Caesar-Drehscheibe und Drehpuzzle liefern je eine Ziffer, mit denen am Ende ein Zahlenschloss geöffnet wird. Dahinter wartet ein Geschenk mit einer Weihnachtsbotschaft. Dunkelgrüne Winternacht mit Schneefall, bunten Lichtern und Gold.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d3a2c;--deep:#07241b;--card:#155240;--ink:#fdf7ee;--muted:#c9dfd2;--red:#c8283a;--gold:#f2c14e;--cream:#fdf7ee}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(180deg,#0a3024 0%,var(--bg) 45%,var(--deep) 100%) fixed;color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Mountains of Christmas",Georgia,cursive;font-weight:700;line-height:1.05;margin:0;color:var(--gold)}
+button,select{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<style>
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:8px 16px 48px;min-height:100%;display:flex;flex-direction:column}
+.top{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:10px}
+.garland{width:100%;max-width:440px;height:auto;display:block}
+.halo{opacity:0;transition:opacity .8s}
+.on .halo{opacity:.9}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{width:44px;height:34px;display:grid;place-items:center;border-radius:999px;border:1.5px dashed rgba(253,247,238,.35);font-weight:800;font-size:18px;color:var(--muted)}
+.chip.got{background:var(--c);border:1.5px solid var(--c);color:#1d1208}
+.chip.pop{animation:pop .6s}
+@keyframes pop{40%{transform:scale(1.35)}}
+</style>
+<main>
+<header class="top" aria-label="Fortschritt">
+<svg class="garland" viewBox="0 0 340 56" aria-hidden="true">
+<defs><radialGradient id="halo"><stop offset="0" stop-color="#fff3c4" stop-opacity=".9"/><stop offset="1" stop-color="#f2c14e" stop-opacity="0"/></radialGradient></defs>
+<path d="M0 12 Q42 30 85 14 Q127 30 170 14 Q212 30 255 14 Q297 30 340 12" fill="none" stroke="#9fb3a8" stroke-width="1.6"/>
+<g id="bulbs"></g>
+</svg>
+<div class="chips" id="chips"></div>
+</header>
+
+<style>
+#stage{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;animation:fade .5s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+h1{font-size:clamp(44px,12vw,60px)}
+h2{font-size:clamp(36px,9vw,48px)}
+.step{margin:0;font-weight:800;font-size:14px;color:var(--muted)}
+.sub{margin:0;font-weight:700;color:var(--muted)}
+.lead{margin:0;max-width:34em}
+.btn{background:var(--red);color:#fff;font-weight:800;font-size:18px;border:0;border-radius:999px;padding:14px 30px;min-height:50px;box-shadow:0 4px 0 #7d1422}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7d1422}
+.ghost{background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:8px 12px;font-size:15px}
+.hint{margin:0;padding:10px 14px;background:rgba(0,0,0,.22);border-radius:12px;font-size:15px;max-width:34em}
+.msg{margin:0;min-height:1.6em;color:var(--gold);font-weight:800}
+.found{margin:0 0 10px;font-size:18px;display:flex;align-items:center;gap:10px}
+.dg{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--c);color:#1d1208;font-weight:800;font-size:22px}
+#foot{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:56px}
+.scene,.giftbtn{width:min(70vw,270px);background:none;border:0;padding:0;display:block}
+.scene svg,.giftbtn svg{width:100%;height:auto;display:block;overflow:visible}
+#lid{transform-box:fill-box;transform-origin:50% 100%;transition:transform .9s cubic-bezier(.3,1.5,.5,1)}
+#gglow{transition:opacity 1s}
+.open #lid{transform:translate(-34px,-86px) rotate(-24deg)}
+.open #gglow{opacity:1}
+.scene svg{animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+</style>
+<section id="stage" aria-live="polite"></section>
+
+<style>
+.simon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%;max-width:380px;padding:16px 8px 4px;background:linear-gradient(#9fb3a8,#9fb3a8) 0 10px/100% 2px no-repeat}
+.sb{background:none;border:0;padding:0}
+.sb svg{width:100%;height:auto;display:block;transition:transform .15s}
+.sb .glass{opacity:.32;transition:opacity .12s}
+.sb.lit .glass{opacity:1}
+.sb.lit svg{transform:scale(1.1)}
+.sb:disabled{cursor:default}
+.lg{width:100%;max-width:460px;display:grid;gap:10px}
+.clues{text-align:left;background:var(--cream);color:#2b1d14;border-radius:16px;padding:14px 16px 14px 36px;margin:0;font-size:16px}
+.clues li{margin:3px 0}
+.prow{display:grid;grid-template-columns:4.6em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;text-align:left;font-weight:800}
+select{font-weight:700;font-size:16px;background:var(--card);border:0;border-radius:10px;min-height:46px;padding:0 8px;width:100%}
+.wheel{width:min(78vw,300px);height:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.wheel text{font:800 15px Nunito,sans-serif}
+.lo{fill:var(--gold)}
+.li{fill:#155240}
+.row{display:flex;align-items:center;gap:18px}
+.round{width:54px;height:54px;border-radius:50%;border:0;background:var(--card);font-size:30px;line-height:1;font-weight:800;box-shadow:0 3px 0 #0a2e23}
+.tiles{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;max-width:460px}
+.w{display:flex;gap:3px}
+.t{width:clamp(20px,6vw,28px);height:clamp(30px,8.4vw,38px);display:grid;place-items:center;background:var(--card);border-radius:6px;font-weight:800;font-size:clamp(15px,4.5vw,20px)}
+.solved .t{background:var(--gold);color:#3a1d06;transition:background .5s}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:270px}
+.pad.p5{grid-template-columns:repeat(5,minmax(0,1fr));max-width:340px}
+.key{min-height:54px;border:0;border-radius:14px;background:var(--card);font-weight:800;font-size:22px;box-shadow:0 3px 0 #0a2e23}
+.key:active{transform:translateY(2px);box-shadow:0 1px 0 #0a2e23}
+.key.no{background:#6b2a33;animation:wob .4s}
+@keyframes wob{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.pz{position:relative;width:min(86vw,340px)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;transition:gap .6s}
+.grid.done{gap:0}
+.tile{aspect-ratio:1;border:0;padding:0;background:#0f2f3f;border-radius:4px;overflow:hidden;transition:border-radius .6s}
+.grid.done .tile{border-radius:0}
+.tile svg{width:100%;height:100%;display:block;transition:transform .25s}
+.reveal{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) scale(.4);width:64px;height:64px;border-radius:50%;background:var(--c);color:#1d1208;display:grid;place-items:center;font-weight:800;font-size:36px;opacity:0;transition:opacity .8s,transform .8s cubic-bezier(.3,1.6,.5,1);box-shadow:0 0 0 5px rgba(253,247,238,.8)}
+.grid.done+.reveal{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.lock{position:relative;width:min(68vw,240px);padding-top:64px}
+.shackle{position:absolute;left:21%;right:21%;top:0;height:110px;border:16px solid #b9c4c0;border-bottom:0;border-radius:90px 90px 0 0;transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
+.lock.open .shackle{transform:translate(18px,-30px) rotate(12deg)}
+.lock.no{animation:wob .45s}
+.lbody{position:relative;background:linear-gradient(160deg,#f6d27a,#d9a63a);border-radius:18px;padding:16px 14px 18px;box-shadow:0 6px 0 #a9802a;display:grid;gap:14px}
+.lamps{display:flex;justify-content:center;gap:14px}
+.lamp{width:24px;height:24px;border-radius:50%;background:var(--c);opacity:.25;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);transition:opacity .15s}
+.lamp.on{opacity:1;box-shadow:0 0 16px 4px var(--c)}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.slots span{height:48px;border-radius:8px;background:#3a2410;color:var(--gold);display:grid;place-items:center;font-weight:800;font-size:28px}
+.sentence{font-family:"Mountains of Christmas",Georgia,cursive;font-weight:700;font-size:clamp(34px,9vw,46px);line-height:1.1;color:var(--gold);margin:6px 0 14px}
+.letter{background:var(--cream);color:#2b1d14;border-radius:18px;padding:22px 22px 18px;text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:440px}
+.letter h3{color:var(--red);font-size:36px;margin-bottom:8px}
+.letter p{margin:0 0 10px}
+.voucher{width:100%;max-width:440px;margin-top:14px;background:var(--red);color:#fff;border:3px dashed var(--gold);border-radius:18px;padding:18px 20px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.voucher p{margin:0}
+.vt{font-family:"Mountains of Christmas",Georgia,cursive;font-weight:700;font-size:34px;line-height:1.1;color:var(--gold)}
+.vv{font-weight:800;font-size:clamp(48px,14vw,64px);line-height:1.1}
+.vx{font-size:18px;font-weight:700;margin-top:4px!important}
+.vw{font-size:18px;font-weight:800;color:var(--gold);margin-top:8px!important}
+.vf{font-size:15px;opacity:.9;margin-top:12px!important}
+#out{display:flex;flex-direction:column;align-items:center;gap:6px}
+#out[hidden],[hidden]{display:none!important}
+</style>
+</main>
+
+<script>
+{
+const CFG={
+  name:'Caro',
+  from:'Olli',
+  code:[3,5,7,2],
+  order:[2,0,3,1],
+  letter:['Caesar-Code, Morse-Karte, Rätselstationen – und jetzt ein echtes Zahlenschloss. Danke, dass du jedes Jahr so begeistert mitmachst!','Für den Endspurt im Studium drücke ich dir ganz fest die Daumen. Du schaffst das – organisiert, wie du bist.'],
+  voucher:{value:'50 €',text:'für ein gemeinsames Essen im Wirtshaus zum Pferdemarkt',who:'für Caro & Simon'}
+};
+const COLS=['#e8394d','#f2c14e','#5fc48a','#6cb8f0'],CN=['Rot','Gold','Grün','Blau'];
+const KEY='olli-raetsel-2026-v2',$=i=>document.getElementById(i),st=$('stage');
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let S={stage:0,found:0,opened:false},IV=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&typeof d.stage==='number')S=d}catch(e){}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let AC=null;
+const audio=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}};
+const tone=i=>{try{if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=[392,494,587,784][i];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.45)}catch(e){}};
+
+/* progress */
+function top(){
+  const xs=[42,127,212,297];
+  $('bulbs').innerHTML=xs.map((x,i)=>{const on=i<S.found;return `<g class="${on?'on':''}"><circle class="halo" cx="${x}" cy="38" r="19" fill="url(#halo)"/><line x1="${x}" y1="22" x2="${x}" y2="25" stroke="#9fb3a8" stroke-width="1.6"/><rect x="${x-4}" y="24" width="8" height="7" rx="1.5" fill="#9fb3a8"/><ellipse cx="${x}" cy="40" rx="7" ry="10" fill="${on?COLS[i]:'#2b5143'}"/><ellipse cx="${x-2.5}" cy="36" rx="2" ry="3.2" fill="#fff" opacity="${on?.65:.15}"/></g>`}).join('');
+  $('chips').innerHTML=CFG.code.map((d,i)=>`<span class="chip${i<S.found?' got':''}" style="--c:${COLS[i]}">${i<S.found?d:'?'}</span>`).join('');
+}
+function award(i){if(S.found<i+1){S.found=i+1;save()}top();const c=document.querySelectorAll('.chip')[i];if(c)c.classList.add('pop')}
+function go(n){clearInterval(IV);S.stage=n;save();top();(R[n]||R[0])();window.scrollTo(0,0)}
+const head=(n,t,p)=>`<p class="step">Station ${n} von 4</p><h2>${t}</h2><p class="lead">${p}</p>`;
+const hintUI=t=>`<button class="ghost" id="hb">Tipp anzeigen</button><p class="hint" id="ht" hidden>${t}</p>`;
+function bindHint(){const b=$('hb');if(b)b.onclick=()=>{$('ht').hidden=false;b.hidden=true}}
+function done(i){award(i);$('foot').innerHTML=`<p class="found">Ziffer gefunden: <span class="dg" style="--c:${COLS[i]}">${CFG.code[i]}</span></p><button class="btn" id="next">${i<3?'Weiter zu Station '+(i+2):'Zum Zahlenschloss'}</button>`;$('next').onclick=()=>go(i+2)}
+
+const gift=()=>`<svg viewBox="0 0 240 230" role="img" aria-label="Geschenk">
+<defs><radialGradient id="gg"><stop offset="0" stop-color="#fff1bf"/><stop offset="1" stop-color="#f2c14e" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="120" cy="214" rx="94" ry="10" fill="#000" opacity=".28"/>
+<ellipse id="gglow" cx="120" cy="96" rx="96" ry="64" fill="url(#gg)" opacity="0"/>
+<rect x="52" y="104" width="136" height="106" fill="#c8283a"/><rect x="146" y="104" width="42" height="106" fill="#a51f30"/>
+<rect x="110" y="104" width="20" height="106" fill="#f2c14e"/><rect x="124" y="104" width="6" height="106" fill="#d9a63a"/>
+<rect x="52" y="104" width="136" height="9" fill="#5a0f19" opacity=".35"/>
+<g id="lid"><rect x="42" y="82" width="156" height="28" rx="5" fill="#e03a4c"/><rect x="42" y="102" width="156" height="8" fill="#a51f30"/><rect x="108" y="82" width="24" height="28" fill="#f2c14e"/>
+<path d="M120 82 C94 50 64 60 84 81 Z" fill="#f2c14e"/><path d="M120 82 C146 50 176 60 156 81 Z" fill="#d9a63a"/><circle cx="120" cy="80" r="8.5" fill="#ffd56b"/></g>
+<g transform="rotate(-8 64 150)"><line x1="70" y1="112" x2="64" y2="132" stroke="#f2c14e" stroke-width="2"/><rect x="34" y="130" width="62" height="30" rx="6" fill="#fdf7ee"/><circle cx="42" cy="145" r="3" fill="#c8283a"/><text x="69" y="151" text-anchor="middle" font-family="Mountains of Christmas,cursive" font-weight="700" font-size="16" fill="#c8283a">Für dich</text></g>
+</svg>`;
+
+const R=[];
+/* intro */
+R[0]=()=>{
+  st.innerHTML=`<div class="scene">${gift()}</div><h1>Weihnachtsrätsel</h1><p class="sub">für meine liebe ${CFG.name} – von ${CFG.from}</p><p class="lead">Vier Stationen, vier Ziffern, ein Zahlenschloss – und dahinter eine Überraschung. Wenn du mal hängst, gibt es an jeder Station einen Tipp.</p><button class="btn" id="go">Los geht’s</button>`;
+  $('go').onclick=()=>{audio();go(1)};
+};
+
+/* 1: Simon sagt */
+R[1]=()=>{
+  const bulb=c=>`<svg viewBox="0 0 60 92"><rect x="22" y="0" width="16" height="14" rx="3" fill="#9fb3a8"/><ellipse class="glass" cx="30" cy="54" rx="24" ry="34" fill="${c}"/><ellipse cx="21" cy="42" rx="6" ry="10" fill="#fff" opacity=".45"/></svg>`;
+  st.innerHTML=head(1,'Simon sagt …','… und zwar nicht dein Simon, sondern die Lichterkette. Merk dir, in welcher Reihenfolge die Lichter aufleuchten, und tippe sie nach. Drei Runden, jede länger als die davor.')+`<div class="simon">${COLS.map((c,i)=>`<button class="sb" data-i="${i}" aria-label="${CN[i]}" disabled>${bulb(c)}</button>`).join('')}</div><p class="msg" id="sg">Runde 1 von 3: vier Lichter</p><button class="btn" id="play">Zeig mir die Lichter</button><div id="foot">${hintUI('Sprich die Farben leise mit – „rot, gold, grün, blau …“. Und: Bei einem Fehler wird dieselbe Folge noch einmal gezeigt.')}</div>`;
+  bindHint();
+  const L=[4,6,8],btns=[...document.querySelectorAll('.sb')],sg=$('sg'),pl=$('play');
+  let round=0,seq=[],pos=0,busy=true;
+  const lock=v=>{busy=v;btns.forEach(b=>b.disabled=v)};
+  const flash=(i,ms)=>{btns[i].classList.add('lit');tone(i);setTimeout(()=>btns[i].classList.remove('lit'),ms)};
+  const show=()=>{lock(true);pl.hidden=true;sg.textContent=`Runde ${round+1} von 3 – gut aufpassen …`;let j=0;const tick=()=>{if(j<seq.length){flash(seq[j],460);j++;setTimeout(tick,700)}else{pos=0;lock(false);sg.textContent='Jetzt du!'}};setTimeout(tick,600)};
+  const next=()=>{seq=Array.from({length:L[round]},()=>Math.floor(Math.random()*4));show()};
+  pl.onclick=()=>{audio();seq.length?show():next()};
+  btns.forEach(b=>b.onclick=()=>{
+    if(busy)return;const i=+b.dataset.i;flash(i,220);
+    if(i!==seq[pos]){lock(true);sg.textContent='Hoppla – das war nicht ganz richtig.';pl.textContent='Nochmal zeigen';pl.hidden=false;return}
+    if(++pos<seq.length)return;
+    lock(true);round++;
+    if(round<3){sg.textContent=`Stark! Gleich Runde ${round+1}: ${L[round]} Lichter.`;setTimeout(next,1400)}
+    else{sg.textContent='Alle drei Runden geschafft – drei Runden, Ziffer drei.';done(0)}
+  });
+};
+
+/* 2: Logik – Rentier-Gespann */
+const PEOPLE=['Rudolph','Blitzen','Komet','Donner'],GIFTS=['1. (vorne)','2.','3.','4. (hinten)'],PAPER=['Apfel','Haferkeks','Karotte','Lebkuchen'];
+const SOL={Rudolph:['1. (vorne)','Karotte'],Komet:['2.','Lebkuchen'],Donner:['3.','Apfel'],Blitzen:['4. (hinten)','Haferkeks']};
+R[2]=()=>{
+  const sel=(id,opts,ph)=>`<select id="${id}" aria-label="${ph}"><option value="">${ph}</option>${opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
+  st.innerHTML=head(2,'Das Rentier-Gespann','Der Weihnachtsmann hat seine Startaufstellung verschlampt. Finde heraus, an welcher Stelle jedes Rentier im Gespann läuft – und welchen Snack es vor dem Start bekommt.')+`<div class="lg"><ol class="clues">
+<li>Rudolph läuft ganz vorne – mit seiner roten Nase leuchtet er den Weg.</li>
+<li>Wer ganz vorne läuft, braucht Vitamine für die Augen: eine Karotte.</li>
+<li>Das Rentier mit dem Lebkuchen läuft direkt hinter Rudolph.</li>
+<li>Blitzen läuft direkt hinter dem Rentier, das Äpfel liebt.</li>
+<li>Komet läuft irgendwo vor Donner.</li></ol>
+${PEOPLE.map(p=>`<div class="prow"><span>${p}</span>${sel('g-'+p,GIFTS,'Platz')}${sel('p-'+p,PAPER,'Snack')}</div>`).join('')}</div><p class="msg" id="lm"></p><button class="btn" id="chk">Prüfen</button><div id="foot">${hintUI('Rudolph und seine Karotte stehen fest, der Lebkuchen auch. Frag dich bei Hinweis 4: An welchem Platz kann der Apfel-Fan überhaupt stehen, wenn hinter ihm noch jemand laufen muss?')}</div>`;
+  bindHint();
+  $('chk').onclick=()=>{
+    let ok=0;PEOPLE.forEach(p=>{if($('g-'+p).value===SOL[p][0])ok++;if($('p-'+p).value===SOL[p][1])ok++});
+    if(ok===8){$('lm').textContent='Perfekt kombiniert!';$('chk').hidden=true;PEOPLE.forEach(p=>{$('g-'+p).disabled=true;$('p-'+p).disabled=true});done(1)}
+    else $('lm').textContent=ok?`${ok} von 8 Angaben stimmen schon.`:'Noch stimmt leider keine Angabe – lies die Hinweise nochmal.';
+  };
+};
+
+/* 3: Caesar + Rechnung */
+R[3]=()=>{
+  const P='BUCHSTABEN VON WILLI MAL ZWEI MINUS DREI',K=11,A='ABCDEFGHIJKLMNOPQRSTUVWXYZ',stp=360/26;
+  const sh=(s,k)=>s.replace(/[A-Z]/g,c=>A[(A.indexOf(c)+k+260)%26]),C=sh(P,K);
+  const ring=(r,cls)=>[...A].map((c,i)=>`<text class="${cls}" transform="rotate(${(i*stp).toFixed(2)}) translate(0 ${-r})" text-anchor="middle" dominant-baseline="central">${c}</text>`).join('');
+  st.innerHTML=head(3,'Die Zeitreise-Scheibe','Erinnerst du dich an den Caesar-Code? Dreh die innere Scheibe, bis der Satz darunter lesbar wird – und tu dann, was er sagt.')+`<svg viewBox="-130 -130 260 260" class="wheel" id="wh" role="img" aria-label="Drehscheibe"><circle r="127" fill="#7d1422"/><circle r="123" fill="#c8283a"/>${ring(106,'lo')}<g id="inner"><circle r="91" fill="#fdf7ee"/><circle r="91" fill="none" stroke="#e8dcc4" stroke-width="3"/><circle r="56" fill="#f3e7d3"/>${ring(74,'li')}<path d="M0 -40 L9 -12 L38 -12 L15 5 L23 33 L0 16 L-23 33 L-15 5 L-38 -12 L-9 -12Z" fill="#f2c14e"/><path d="M0 -40 L9 -12 L38 -12 L15 5 L23 33 L0 16Z" fill="#d9a63a"/></g></svg><div class="row"><button class="round" id="rl" aria-label="Scheibe nach links drehen">‹</button><span class="msg" id="wk">drehen</span><button class="round" id="rr" aria-label="Scheibe nach rechts drehen">›</button></div><div class="tiles" id="tl"></div><div class="pad p5" id="np" hidden>${[1,2,3,4,5,6,7,8,9,0].map(d=>`<button class="key" data-d="${d}">${d}</button>`).join('')}</div><div id="foot">${hintUI('Zuerst drehen: Das erste Wort hat zehn Buchstaben und ist etwas, woraus jedes Wort besteht. Danach rechnen.')}</div>`;
+  bindHint();
+  let rot=0,k=0,solved=false,drag=null;
+  const inner=$('inner'),tl=$('tl'),wh=$('wh');
+  const show=()=>{
+    k=((Math.round(rot/stp)%26)+26)%26;
+    inner.setAttribute('transform',`rotate(${rot.toFixed(1)})`);
+    tl.innerHTML=sh(C,-k).split(' ').map(w=>`<span class="w">${[...w].map(c=>`<span class="t">${c}</span>`).join('')}</span>`).join('');
+    if(k===K&&!drag&&!solved){solved=true;tl.classList.add('solved');$('wk').textContent='Lesbar! Und jetzt?';$('np').hidden=false}
+  };
+  const nudge=d=>{if(solved)return;rot=Math.round(rot/stp)*stp+d*stp;show()};
+  $('rl').onclick=()=>nudge(-1);$('rr').onclick=()=>nudge(1);
+  const ang=e=>{const b=wh.getBoundingClientRect();return Math.atan2(e.clientY-b.top-b.height/2,e.clientX-b.left-b.width/2)*180/Math.PI};
+  wh.onpointerdown=e=>{if(solved)return;drag={a:ang(e)};try{wh.setPointerCapture(e.pointerId)}catch(x){}};
+  wh.onpointermove=e=>{if(!drag)return;const a=ang(e);let d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;rot+=d;drag.a=a;show()};
+  wh.onpointerup=wh.onpointercancel=()=>{if(!drag)return;drag=null;rot=Math.round(rot/stp)*stp;show()};
+  document.querySelectorAll('#np .key').forEach(b=>b.onclick=()=>{
+    if(+b.dataset.d===CFG.code[2]){$('wk').textContent='Richtig gerechnet!';document.querySelectorAll('#np .key').forEach(x=>x.disabled=true);b.style.background='#2f9e5b';done(2)}
+    else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');$('wk').textContent='Nicht ganz – lies den Satz nochmal genau.'}
+  });
+  show();
+};
+
+/* 4: Drehpuzzle */
+const PIC=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2233"/><stop offset="1" stop-color="#1e5a63"/></linearGradient>
+<symbol id="pic" viewBox="0 0 300 300">
+<rect width="300" height="300" fill="url(#sky)"/>
+<circle cx="236" cy="58" r="26" fill="#fdf7ee"/><circle cx="248" cy="50" r="24" fill="#10293a"/>
+<g fill="#fdf7ee"><circle cx="40" cy="40" r="2"/><circle cx="96" cy="24" r="1.6"/><circle cx="150" cy="60" r="2.2"/><circle cx="182" cy="22" r="1.5"/><circle cx="70" cy="92" r="1.4"/><circle cx="280" cy="120" r="1.8"/><circle cx="20" cy="140" r="1.4"/></g>
+<path d="M0 205 Q70 176 150 200 T300 190 V300 H0Z" fill="#eef6f3"/>
+<path d="M0 250 Q90 230 180 248 T300 240 V300 H0Z" fill="#d7e8e2"/>
+<path d="M18 212 L46 150 L74 212Z" fill="#1d6643"/><path d="M24 182 L46 122 L68 182Z" fill="#2f9e5b"/><path d="M46 122 L68 182 L54 182Z" fill="#1d6643"/><rect x="42" y="212" width="8" height="12" fill="#6b4226"/>
+<path d="M76 222 L96 178 L116 222Z" fill="#1d6643"/><path d="M80 200 L96 160 L112 200Z" fill="#2f9e5b"/>
+<path d="M46 150 Q100 150 150 112" stroke="#fdf7ee" stroke-width="1.2" fill="none" opacity=".7"/>
+<circle cx="70" cy="152" r="3.4" fill="#e8394d"/><circle cx="94" cy="148" r="3.4" fill="#f2c14e"/><circle cx="116" cy="138" r="3.4" fill="#5fc48a"/><circle cx="136" cy="124" r="3.4" fill="#6cb8f0"/>
+<path d="M112 238 L160 104 L212 238Z" fill="#e8394d"/><path d="M160 104 L212 238 L186 238Z" fill="#a51f30"/><path d="M146 238 L160 186 L174 238Z" fill="#3c0d15"/>
+<line x1="160" y1="104" x2="160" y2="86" stroke="#9fb3a8" stroke-width="2.5"/><path d="M160 86 L178 92 L160 98Z" fill="#f2c14e"/>
+<g transform="translate(250 248)"><ellipse cy="10" rx="26" ry="6" fill="#000" opacity=".2"/><rect x="-20" y="2" width="40" height="7" rx="3.5" fill="#7a4a2b" transform="rotate(14)"/><rect x="-20" y="2" width="40" height="7" rx="3.5" fill="#5e3820" transform="rotate(-14)"/><path d="M0 -34 C14 -18 14 -2 0 4 C-14 -2 -14 -18 0 -34Z" fill="#f2c14e"/><path d="M0 -18 C7 -10 7 -2 0 2 C-7 -2 -7 -10 0 -18Z" fill="#e8394d"/></g>
+</symbol></defs></svg>`;
+R[4]=()=>{
+  const rot=Array.from({length:16},()=>1+Math.floor(Math.random()*3));
+  [0,5,10,15].forEach(i=>{if(Math.random()<.5)rot[i]=0});
+  st.innerHTML=head(4,'Bastelstunde','Du bist doch unsere Bastelkönigin: Jemand hat das Bild zerschnitten und die Teile verdreht. Tippe auf ein Teil, um es zu drehen, bis das Bild wieder stimmt.')+PIC+`<div class="pz"><div class="grid" id="gr">${rot.map((r,i)=>`<button class="tile" data-i="${i}" aria-label="Teil ${i+1} drehen"><svg viewBox="${(i%4)*75} ${Math.floor(i/4)*75} 75 75" style="transform:rotate(${r*90}deg)"><use href="#pic" width="300" height="300"/></svg></button>`).join('')}</div><div class="reveal" style="--c:${COLS[3]}">${CFG.code[3]}</div></div><p class="msg" id="pm"></p><div id="foot">${hintUI('Orientier dich an festen Dingen: Der Schnee gehört nach unten, der Mond nach rechts oben, die Zeltspitze zeigt in den Himmel.')}</div>`;
+  bindHint();
+  let solved=false;
+  document.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{
+    if(solved)return;const i=+b.dataset.i;rot[i]++;b.firstElementChild.style.transform=`rotate(${rot[i]*90}deg)`;
+    if(rot.every(r=>r%4===0)){solved=true;setTimeout(()=>{$('gr').classList.add('done');$('pm').textContent='Wie neu! Und da leuchtet etwas über dem Zelt …';done(3)},300)}
+  });
+};
+
+/* 5: Zahlenschloss */
+R[5]=()=>{
+  const target=CFG.order.map(i=>CFG.code[i]).join('');
+  st.innerHTML=`<p class="step">Das Finale</p><h2 id="fh">Das Zahlenschloss</h2><p class="lead" id="fl">Vier Ziffern hast du gesammelt – aber das Schloss will sie in einer ganz bestimmten Reihenfolge. Die Lämpchen am Schloss verraten sie dir.</p>
+<div id="lockarea" style="display:flex;flex-direction:column;align-items:center;gap:14px"><div class="lock" id="lk"><div class="shackle"></div><div class="lbody"><div class="lamps">${COLS.map((c,i)=>`<span class="lamp" style="--c:${c}"></span>`).join('')}</div><div class="slots" id="sl"><span></span><span></span><span></span><span></span></div></div></div><p class="msg" id="lm"></p><div class="pad" id="pad">${[1,2,3,4,5,6,7,8,9,'←',0].map(d=>`<button class="key" data-d="${d}" ${d==='←'?'aria-label="Löschen"':''}>${d}</button>`).join('')}</div><div id="foot">${hintUI('Jede Lampe hat die Farbe einer deiner Ziffern oben. Welche Farbe leuchtet zuerst, welche als zweite …? So ergibt sich der Code.')}</div></div>
+<div id="out" hidden><div class="giftbtn open">${gift()}</div><p class="sentence">Geschafft, ${CFG.name}!</p><div class="letter"><h3>Frohe Weihnachten!</h3><p>Liebe ${CFG.name},</p>${CFG.letter.map(p=>`<p>${p}</p>`).join('')}<p>Und damit du nach dem ganzen Rätseln auch gut versorgt bist, gibt es noch etwas für dich und Simon:</p><p>Dein ${CFG.from}</p></div><div class="voucher"><p class="vt">Gutschein</p><p class="vv">${CFG.voucher.value}</p><p class="vx">${CFG.voucher.text}</p><p class="vw">${CFG.voucher.who}</p><p class="vf">Lasst es euch schmecken! – ${CFG.from}</p></div><button class="ghost" id="again">Nochmal von vorn</button></div>`;
+  $('again').onclick=()=>{S={stage:0,found:0,opened:false};save();go(0)};
+  const finish=animate=>{clearInterval(IV);$('lockarea').hidden=true;$('fh').textContent='Offen!';$('fl').textContent='Du hast das Schloss geknackt. Hier ist deine Überraschung:';$('out').hidden=false;if(animate)burst()};
+  if(S.opened){finish(false);return}
+  const lamps=[...document.querySelectorAll('.lamp')];let step=0;
+  IV=setInterval(()=>{lamps.forEach(l=>l.classList.remove('on'));if(step<4)lamps[CFG.order[step]].classList.add('on');step=(step+1)%6},750);
+  let entry='';const slots=[...$('sl').children];
+  const draw=()=>slots.forEach((s,i)=>s.textContent=entry[i]||'');
+  document.querySelectorAll('#pad .key').forEach(b=>b.onclick=()=>{
+    const d=b.dataset.d;
+    if(d==='←'){entry=entry.slice(0,-1);draw();return}
+    if(entry.length>=4)return;entry+=d;draw();
+    if(entry.length<4)return;
+    if(entry===target){$('lm').textContent='Klick!';$('lk').classList.add('open');S.opened=true;save();setTimeout(()=>finish(true),900)}
+    else{const lk=$('lk');lk.classList.remove('no');void lk.offsetWidth;lk.classList.add('no');$('lm').textContent='Klack – noch nicht. Schau nochmal auf die Lämpchen.';setTimeout(()=>{entry='';draw()},700)}
+  });
+};
+
+/* snow + confetti */
+const cv=$('snow'),cx=cv.getContext('2d');let W=0,Hh=0,P=[],B=[];
+const size=()=>{const d=Math.min(window.devicePixelRatio||1,2);W=innerWidth;Hh=innerHeight;cv.width=W*d;cv.height=Hh*d;cx.setTransform(d,0,0,d,0,0)};
+size();addEventListener('resize',size);
+for(let i=0;i<Math.min(90,Math.round(W/7));i++)P.push({x:Math.random()*W,y:Math.random()*Hh,r:.8+Math.random()*2.4,s:.3+Math.random()*.8,o:Math.random()*6});
+function burst(){if(RM)return;const cols=['#f2c14e','#e8394d','#fdf7ee','#5fc48a','#6cb8f0'];for(let i=0;i<150;i++)B.push({x:W/2,y:Hh*.4,vx:(Math.random()-.5)*13,vy:-4-Math.random()*10,c:cols[i%5],r:Math.random()*6.28,vr:(Math.random()-.5)*.3,l:170})}
+function frame(t){
+  cx.clearRect(0,0,W,Hh);cx.fillStyle='#ffffff';
+  P.forEach(p=>{if(!RM){p.y+=p.s;p.x+=Math.sin(t/1500+p.o)*.3;if(p.y>Hh+4){p.y=-4;p.x=Math.random()*W}}cx.globalAlpha=.3+p.r/5;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill()});
+  cx.globalAlpha=1;
+  B=B.filter(b=>b.l-->0);
+  B.forEach(b=>{b.vy+=.22;b.vx*=.99;b.x+=b.vx;b.y+=b.vy;b.r+=b.vr;cx.save();cx.translate(b.x,b.y);cx.rotate(b.r);cx.fillStyle=b.c;cx.fillRect(-4,-2.5,8,5);cx.restore()});
+  if(!RM)requestAnimationFrame(frame);
+}
+frame(0);
+
+/* boot */
+const start=d=>{if(d&&typeof d.stage==='number')S=d;go(S.stage)};
+const H=window.claude&&window.claude.hot;
+if(H&&H.snapshot)H.snapshot(()=>S);
+if(H&&H.ready)H.ready(start);else start(H&&H.data||{});
+}
+</script>
+</body>
+</html>
